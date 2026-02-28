@@ -28,8 +28,9 @@
           col.innerHTML =
             '<div class="card bg-dark border border-danger border-opacity-25">' +
             '  <img src="' + escapeHtml(photo.imageUrl) + '" class="card-img-top admin-gallery" alt="Gym">' +
-            '  <div class="card-body py-2">' +
-            '    <small class="text-white-50">' + new Date(photo.createdAt).toLocaleDateString() + '</small>' +
+            '  <div class="card-body py-2 d-flex justify-content-between align-items-center">' +
+            '    <small class="text-white-50 mb-0">' + new Date(photo.createdAt).toLocaleDateString() + '</small>' +
+            '    <button type="button" class="btn btn-sm btn-outline-danger admin-delete-photo" data-id="' + escapeHtml(photo._id) + '">Delete</button>' +
             '  </div>' +
             '</div>';
           adminGallery.appendChild(col);
@@ -117,6 +118,41 @@
       btn.textContent = originalText;
     });
   }
+
+  // Delete photo (via delegation)
+  adminGallery.addEventListener('click', async function (e) {
+    const btn = e.target.closest('.admin-delete-photo');
+    if (!btn) return;
+
+    const id = btn.getAttribute('data-id');
+    if (!id) return;
+
+    const confirmed = window.confirm('Delete this photo? This action cannot be undone.');
+    if (!confirmed) return;
+
+    uploadMessage.textContent = '';
+    uploadMessage.classList.remove('text-success', 'text-danger');
+
+    try {
+      const res = await fetch('/api/photos/' + encodeURIComponent(id), {
+        method: 'DELETE'
+      });
+      const data = await res.json();
+
+      if (data.success) {
+        uploadMessage.textContent = data.message || 'Photo deleted.';
+        uploadMessage.classList.add('text-success');
+        loadPhotos();
+      } else {
+        uploadMessage.textContent = data.message || 'Failed to delete photo.';
+        uploadMessage.classList.add('text-danger');
+      }
+    } catch (err) {
+      console.error('Delete photo error:', err);
+      uploadMessage.textContent = 'Network error. Please try again.';
+      uploadMessage.classList.add('text-danger');
+    }
+  });
 
   loadPhotos();
 })();
